@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Shillong Pro</title>
+    
+    <!-- Icons & Fonts -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
+    
+    <style>
+        /* 1. ROOT VARIABLES */
+        :root {
+            --primary: #FFD700;
+            --bg: #000000;
+            --card: #1c1c1e;
+            --text: #ffffff;
+            --sec: #8e8e93;
+            --acc: #0a84ff;
+            --danger: #ff453a;
+        }
+
+        /* 2. GLOBAL RESET */
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Poppins', sans-serif; -webkit-tap-highlight-color: transparent; }
+        
+        /* 3. SCREEN FIT LOGIC */
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden; /* Prevent Body Scroll */
+            background-color: var(--bg);
+            color: var(--text);
+        }
+
+        /* 4. APP CONTAINER (Fixed Window) */
+        .app {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            display: flex;
+            flex-direction: column;
+            background: #121212;
+            max-width: 500px; /* Desktop Limit */
+            margin: 0 auto;
+            border-left: 1px solid #333;
+            border-right: 1px solid #333;
+        }
+
+        /* 5. HEADER (Fixed Top) */
+        header {
+            flex-shrink: 0;
+            padding: 15px;
+            background: rgba(28,28,30,0.98);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #333;
+            height: 60px;
+        }
+        .bal-pill {
+            background: rgba(255,215,0,0.1);
+            color: var(--primary);
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-weight: 600;
+            border: 1px solid var(--primary);
+            font-size: 0.9rem;
+        }
+
+        /* 6. MAIN CONTENT (Scrollable Area) */
+        main {
+            flex: 1;
+            overflow-y: auto; /* Enable Scroll Here */
+            -webkit-overflow-scrolling: touch;
+            padding: 15px;
+            padding-bottom: 20px;
+        }
+
+        /* 7. BOTTOM NAV (Fixed Bottom) */
+        .nav {
+            flex-shrink: 0;
+            background: #1c1c1e;
+            display: flex;
+            height: 65px;
+            border-top: 1px solid #333;
+            align-items: center;
+        }
+        .nav-item {
+            flex: 1;
+            text-align: center;
+            color: var(--sec);
+            font-size: 0.75rem;
+            cursor: pointer;
+        }
+        .nav-item i { font-size: 1.3rem; margin-bottom: 4px; display: block; }
+        .nav-item.active { color: var(--primary); }
+
+        /* --- COMPONENTS --- */
+        .card { background: var(--card); border-radius: 12px; padding: 15px; margin-bottom: 15px; border: 1px solid #333; }
+        
+        /* Auth Screen */
+        #auth-view {
+            position: absolute; top:0; left:0; right:0; bottom:0; z-index: 100;
+            background: #121212;
+            display: flex; flex-direction: column; justify-content: center; padding: 30px;
+        }
+
+        /* Inputs & Buttons */
+        .inp {
+            width: 100%; padding: 12px; margin-bottom: 12px; border-radius: 8px;
+            border: 1px solid #444; background: #222; color: white; outline: none; font-size: 1rem;
+        }
+        .inp:focus { border-color: var(--primary); }
+        
+        .btn { width: 100%; padding: 12px; border-radius: 8px; border: none; font-weight: 600; font-size: 1rem; cursor: pointer; margin-top: 5px; }
+        .btn-p { background: var(--primary); color: #000; }
+        .btn-o { background: transparent; border: 1px solid #555; color: #aaa; }
+        .btn-d { background: var(--acc); color: white; }
+        .btn-w { background: var(--danger); color: white; }
+
+        /* Results */
+        .res-row { display: flex; gap: 10px; margin-top: 10px; }
+        .res-box { background: #2c2c2e; flex: 1; padding: 10px; border-radius: 8px; text-align: center; border: 1px solid #444; }
+        .res-num { font-size: 1.8rem; font-weight: 700; color: var(--primary); }
+
+        /* Lists */
+        .item { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #333; font-size: 0.9rem; }
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+        /* Tabs Animation */
+        .tab { display: none; }
+        .tab.active { display: block; animation: fadeIn 0.3s; }
+        @keyframes fadeIn { from{opacity:0;} to{opacity:1;} }
+
+        /* Hide Scrollbar */
+        ::-webkit-scrollbar { width: 0px; }
+    </style>
+</head>
+<body>
+
+<div class="app">
+    <!-- Loader -->
+    <div id="loader" style="position:fixed; inset:0; background:#000; z-index:200; display:flex; justify-content:center; align-items:center; color:var(--primary);">
+        <i class="fas fa-spinner fa-spin fa-2x"></i>
+    </div>
+
+    <!-- AUTH SCREEN -->
+    <div id="auth-view">
+        <div style="text-align:center; margin-bottom:30px;">
+            <i class="fas fa-gamepad" style="font-size:3.5rem; color:var(--primary);"></i>
+            <h2 style="margin-top:15px;">Welcome</h2>
+            <p style="color:#777;">Login to continue</p>
+        </div>
+        <input type="email" id="email" class="inp" placeholder="Email Address">
+        <input type="password" id="pass" class="inp" placeholder="Password">
+        <button class="btn btn-p" onclick="doAuth()">Login / Register</button>
+        <p id="err" style="color:red; text-align:center; margin-top:15px; font-size:0.9rem;"></p>
+    </div>
+
+    <!-- MAIN APP SCREEN -->
+    <div id="app-view" style="display:none; flex-direction:column; height:100%;">
+        
+        <!-- HEADER -->
+        <header>
+            <div style="font-weight:700; font-size:1.1rem;">
+                <i class="fas fa-crown" style="color:var(--primary); margin-right:5px;"></i> ShillongPro
+            </div>
+            <div class="bal-pill">₹ <span id="bal">0</span></div>
+        </header>
+
+        <!-- SCROLLABLE CONTENT -->
+        <main>
+            <!-- 1. HOME TAB -->
+            <div id="t-home" class="tab active">
+                <div class="card">
+                    <div style="display:flex; justify-content:space-between; color:#aaa; font-size:0.8rem; margin-bottom:10px;">
+                        <span><i class="fas fa-calendar-alt"></i> TODAY'S RESULT</span>
+                        <span id="date">--/--</span>
+                    </div>
+                    <div class="res-row">
+                        <div class="res-box">
+                            <span style="font-size:0.8rem; color:#aaa;">FR (4:00 PM)</span>
+                            <div class="res-num" id="r-fr">XX</div>
+                        </div>
+                        <div class="res-box">
+                            <span style="font-size:0.8rem; color:#aaa;">SR (5:00 PM)</span>
+                            <div class="res-num" id="r-sr">XX</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card" style="border-left:4px solid var(--acc);">
+                    <h4 style="margin-bottom:5px;"><i class="fas fa-bullhorn" style="color:var(--acc)"></i> Notice</h4>
+                    <p style="font-size:0.85rem; color:#ccc; line-height:1.6;">
+                        • Minimum Deposit: ₹100<br>
+                        • Winning Ratio: 1 Re = 80 Rs<br>
+                        • Withdraw: 10 AM to 10 PM
+                    </p>
+                </div>
+            </div>
+
+            <!-- 2. BET TAB -->
+            <div id="t-bet" class="tab">
+                <div class="card">
+                    <h3 style="margin-bottom:15px;">Place Bet</h3>
+                    <select id="b-rd" class="inp">
+                        <option value="FR">First Round (FR)</option>
+                        <option value="SR">Second Round (SR)</option>
+                    </select>
+                    <div class="grid">
+                        <input type="number" id="b-num" class="inp" placeholder="Number (00-99)">
+                        <input type="number" id="b-amt" class="inp" placeholder="Amount ₹">
+                    </div>
+                    <button class="btn btn-p" onclick="bet()">Confirm Bet</button>
+                </div>
+                
+                <div class="card">
+                    <h4><i class="fas fa-history"></i> My Bets</h4>
+                    <div id="list-bet" style="margin-top:10px;"></div>
+                </div>
+            </div>
+
+            <!-- 3. WALLET TAB -->
+            <div id="t-wall" class="tab">
+                <div class="card" style="text-align:center; padding:25px;">
+                    <p style="color:#aaa; font-size:0.9rem;">Available Balance</p>
+                    <h1 style="font-size:2.5rem; margin:10px 0 20px 0;">₹ <span id="w-bal">0</span></h1>
+                    <div class="grid">
+                        <button class="btn btn-d" onclick="sForm('dep')"><i class="fas fa-plus"></i> Add</button>
+                        <button class="btn btn-w" onclick="sForm('wit')"><i class="fas fa-arrow-down"></i> Withdraw</button>
+                    </div>
+                </div>
+
+                <!-- DEPOSIT FORM -->
+                <div id="f-dep" class="card" style="display:none; border:1px solid var(--acc);">
+                    <h4 style="color:var(--acc)">Add Money</h4>
+                    <p style="font-size:0.8rem; color:#aaa; margin-bottom:10px;">Copy UPI ID & Pay via PhonePe/GPay</p>
+                    
+                    <div style="background:#000; padding:10px; border:1px dashed var(--primary); border-radius:8px; display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                        <span id="admin-upi" style="font-weight:bold; font-size:0.9rem; color:#fff;">Loading...</span>
+                        <button onclick="cpy()" style="background:#333; color:#fff; border:none; padding:5px 10px; border-radius:4px; font-size:0.8rem;">COPY</button>
+                    </div>
+
+                    <input type="number" id="d-amt" class="inp" placeholder="Enter Amount">
+                    <input type="text" id="d-utr" class="inp" placeholder="UTR / Ref Number">
+                    <button class="btn btn-d" onclick="doDep()">Submit Request</button>
+                    <button class="btn btn-o" onclick="hide()">Cancel</button>
+                </div>
+
+                <!-- WITHDRAW FORM -->
+                <div id="f-wit" class="card" style="display:none; border:1px solid var(--danger);">
+                    <h4 style="color:var(--danger)">Withdraw Money</h4>
+                    <input type="number" id="w-amt" class="inp" placeholder="Amount (Min 500)">
+                    <input type="text" id="w-upi" class="inp" placeholder="Your UPI ID">
+                    <button class="btn btn-w" onclick="doWit()">Request Withdraw</button>
+                    <button class="btn btn-o" onclick="hide()">Cancel</button>
+                </div>
+
+                <div class="card">
+                    <h4><i class="fas fa-list"></i> History</h4>
+                    <div id="list-txn" style="margin-top:10px;"></div>
+                </div>
+                
+                <button class="btn btn-o" onclick="auth.signOut()" style="margin-bottom:20px;">Logout</button>
+            </div>
+        </main>
+
+        <!-- BOTTOM NAV -->
+        <nav class="nav">
+            <div class="nav-item active" onclick="tab('t-home',this)">
+                <i class="fas fa-home"></i> Home
+            </div>
+            <div class="nav-item" onclick="tab('t-bet',this)">
+                <i class="fas fa-ticket-alt"></i> Bet
+            </div>
+            <div class="nav-item" onclick="tab('t-wall',this)">
+                <i class="fas fa-wallet"></i> Wallet
+            </div>
+        </nav>
+
+    </div>
+</div>
+
+<!-- SCRIPTS -->
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+
+<script>
+    // 1. CONFIGURATION
+    const cfg = {
+        apiKey: "AIzaSyAm5URD54UKItbrDa2C8C177eM7IDNhxHw",
+        authDomain: "shillong-teer-dc157.firebaseapp.com",
+        databaseURL: "https://shillong-teer-dc157-default-rtdb.firebaseio.com",
+        projectId: "shillong-teer-dc157",
+        appId: "1:748158745250:web:f8e04b193fca3ac73bf5fb"
+    };
+    firebase.initializeApp(cfg);
+    const auth=firebase.auth(), db=firebase.database();
+    let user=null, bal=0, admUpi="";
+
+    // 2. AUTH STATE
+    auth.onAuthStateChanged(u => {
+        document.getElementById('loader').style.display='none';
+        if(u) {
+            user=u; 
+            document.getElementById('auth-view').style.display='none'; 
+            document.getElementById('app-view').style.display='flex'; // Flex layout for layout fix
+            init();
+        } else {
+            document.getElementById('app-view').style.display='none'; 
+            document.getElementById('auth-view').style.display='flex'; 
+        }
+    });
+
+    // 3. LOGIN / SIGNUP
+    function doAuth() {
+        let e=document.getElementById('email').value, p=document.getElementById('pass').value;
+        if(!e||!p) return;
+        document.getElementById('loader').style.display='flex';
+        auth.signInWithEmailAndPassword(e,p).catch(() => {
+            auth.createUserWithEmailAndPassword(e,p).then(c=>{
+                db.ref('users/'+c.user.uid).set({email:e, balance:0});
+            }).catch(er => {
+                document.getElementById('loader').style.display='none';
+                document.getElementById('err').innerText=er.message;
+            });
+        });
+    }
+
+    // 4. LOAD DATA
+    function init() {
+        document.getElementById('date').innerText = new Date().toLocaleDateString('en-IN');
+        
+        // Balance
+        db.ref('users/'+user.uid+'/balance').on('value', s=>{
+            bal=s.val()||0;
+            document.getElementById('bal').innerText=bal;
+            document.getElementById('w-bal').innerText=bal;
+        });
+
+        // Result
+        db.ref('game/result').on('value', s=>{
+            let d=s.val(); 
+            if(d) { 
+                document.getElementById('r-fr').innerText=d.fr; 
+                document.getElementById('r-sr').innerText=d.sr; 
+            }
+        });
+
+        // Admin UPI
+        db.ref('admin/settings/upiId').on('value', s=> { 
+            admUpi=s.val()||"Wait..."; 
+            document.getElementById('admin-upi').innerText=admUpi; 
+        });
+
+        // Load Bets
+        db.ref('bets').orderByChild('userId').equalTo(user.uid).limitToLast(20).on('value', s=>{
+            let h=''; let arr=[]; 
+            s.forEach(c=>arr.push(c.val()));
+            if(arr.length === 0) h = '<div style="text-align:center; color:#555; padding:10px;">No Bets Yet</div>';
+            arr.reverse().forEach(b=>{
+                h+=`<div class="item">
+                        <div>${b.round} - <b>${b.number}</b></div>
+                        <div style="color:var(--primary)">₹${b.amount}</div>
+                    </div>`;
+            });
+            document.getElementById('list-bet').innerHTML=h;
+        });
+
+        // Load Transactions
+        db.ref('transactions').orderByChild('userId').equalTo(user.uid).limitToLast(20).on('value', s=>{
+            let h=''; let arr=[]; 
+            s.forEach(c=>arr.push(c.val()));
+            if(arr.length === 0) h = '<div style="text-align:center; color:#555; padding:10px;">No History</div>';
+            arr.reverse().forEach(t=>{
+                let c = t.type=='deposit'?'var(--acc)':'var(--danger)';
+                let s = t.status=='approved'?'var(--success)':(t.status=='rejected'?'red':'orange');
+                h+=`<div class="item">
+                    <div><b style="color:${c}">${t.type.toUpperCase()}</b><br><small style="color:#666">${t.date}</small></div>
+                    <div style="text-align:right">₹${t.amount}<br><small style="color:${s}">${t.status}</small></div>
+                </div>`;
+            });
+            document.getElementById('list-txn').innerHTML=h;
+        });
+    }
+
+    // 5. ACTIONS
+    function bet() {
+        let r=document.getElementById('b-rd').value, n=document.getElementById('b-num').value, a=parseInt(document.getElementById('b-amt').value);
+        if(!n||!a||a>bal||n.length!=2) return alert("Invalid Number or Low Balance");
+        
+        db.ref('users/'+user.uid+'/balance').set(bal-a);
+        db.ref('bets').push({ userId:user.uid, round:r, number:n, amount:a, timestamp:Date.now() });
+        alert("Bet Placed Successfully!");
+        document.getElementById('b-num').value=''; document.getElementById('b-amt').value='';
+    }
+
+    function doDep() {
+        let a=parseInt(document.getElementById('d-amt').value), u=document.getElementById('d-utr').value;
+        if(!a||!u) return alert("Please fill Amount and UTR");
+        db.ref('transactions').push({ userId:user.uid, type:'deposit', amount:a, utr:u, status:'pending', date:new Date().toLocaleDateString() });
+        hide(); alert("Deposit Request Sent!");
+    }
+
+    function doWit() {
+        let a=parseInt(document.getElementById('w-amt').value), u=document.getElementById('w-upi').value;
+        if(!a||!u||a>bal) return alert("Invalid Request or Low Balance");
+        db.ref('users/'+user.uid+'/balance').set(bal-a);
+        db.ref('transactions').push({ userId:user.uid, type:'withdraw', amount:a, details:u, status:'pending', date:new Date().toLocaleDateString() });
+        hide(); alert("Withdrawal Requested!");
+    }
+
+    function sForm(t) { hide(); document.getElementById(t=='dep'?'f-dep':'f-wit').style.display='block'; }
+    function hide() { document.getElementById('f-dep').style.display='none'; document.getElementById('f-wit').style.display='none'; }
+    function cpy() { navigator.clipboard.writeText(admUpi); alert("UPI ID Copied!"); }
+    
+    function tab(id, el) {
+        document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+        document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+        el.classList.add('active');
+    }
+</script>
+</body>
+</html>
